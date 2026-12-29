@@ -7,6 +7,7 @@
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:"Segoe UI",Arial,sans-serif;background:#fff;color:#fff}
+#tit{color:#1d2b23;padding-bottom:10px}#tit h1{font-size:18px;font-weight:600}#tit div{font-size:13px;color:#4d5b53;margin-top:2px}
 #grade{background:linear-gradient(165deg,#0c2a1c,#2c5a43);border-radius:6px;padding:14px 18px 12px}
 .grupo+.grupo{margin-top:14px;padding-top:12px;border-top:2px solid #f0b93a}
 .grupo h2{font-size:16px;font-weight:600;line-height:1.2;color:#f8d880;padding-bottom:4px}
@@ -20,15 +21,15 @@ body{font-family:"Segoe UI",Arial,sans-serif;background:#fff;color:#fff}
 .valor.sem{font-size:14px;font-weight:400;color:#d9e4dc}
 #fonte{font-size:12px;color:#4d5b53;padding:7px 2px 0}
 #noticias{color:#1d2b23;padding:18px 2px 0}
-#noticias h2{font-size:16px;font-weight:600;padding-bottom:4px;border-bottom:2px solid #f0b93a}
+#noticias h2{font-size:18px;font-weight:600;padding-bottom:4px;border-bottom:2px solid #f0b93a}
 #noticias a{display:block;padding:9px 0;border-bottom:1px solid #dfe5e0;color:#1d2b23;text-decoration:none;font-size:14px;line-height:1.35}
 #noticias a:hover{text-decoration:underline}
 #noticias span{display:block;font-size:12px;color:#4d5b53;margin-top:2px}
 </style>
 </head>
 <body>
+<div id="tit"><h1>Cotações</h1><div>Soja e milho em R$ por saca de 60 kg, boi gordo em R$ por arroba</div></div>
 <div id="grade"></div>
-<div id="fonte">Soja e milho em R$ por saca de 60 kg. Boi gordo em R$ por arroba.</div>
 <div id="noticias" hidden><h2>Notícias do agronegócio</h2><div id="nl"></div></div>
 <script>
 (function(){
