@@ -28,7 +28,7 @@ body{font-family:"Segoe UI",Arial,sans-serif;background:#fff;color:#fff}
 </style>
 </head>
 <body>
-<div id="tit"><h1>Cotações</h1><div>Soja e milho em R$ por saca de 60 kg, boi gordo em R$ por arroba</div></div>
+<div id="tit"><h1>Cotações</h1><div>Em R$ por saca de 60 kg e por arroba</div></div>
 <div id="grade"></div>
 <div id="noticias" hidden><h2>Notícias do agronegócio</h2><div id="nl"></div></div>
 <script>
@@ -59,7 +59,10 @@ body{font-family:"Segoe UI",Arial,sans-serif;background:#fff;color:#fff}
     t=String(t==null?'':t).replace(/[%+\s]/g,'');
     return /^-?[\d.]*\d(,\d+)?$/.test(t)?parseFloat(t.replace(/\./g,'').replace(',','.')):null;
   }
-  function ler(u){return fetch(u).then(function(r){if(!r.ok)throw Error(r.status);return r.json()})}
+  // tenta de novo, com espera, quando a fonte falha por instantes
+  function pega(u,q){return fetch(u).then(function(r){if(!r.ok)throw Error(r.status);return r.json()}).catch(function(e){
+    if(!q)throw e;return new Promise(function(k){setTimeout(k,1500*(4-q))}).then(function(){return pega(u,q-1)})})}
+  function ler(u){return pega(u,3)}
   function tenta(n,f){try{f()}catch(e){erros.push(n)}}
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
   function fmt(v,n){return v.toLocaleString('pt-BR',{minimumFractionDigits:n,maximumFractionDigits:n})}

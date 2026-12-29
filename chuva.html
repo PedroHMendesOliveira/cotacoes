@@ -48,6 +48,9 @@ th.sel{color:#1d2b23;text-decoration:underline;text-underline-offset:3px}tr.on t
   var NS='http://www.w3.org/2000/svg',DADOS=[],SEL=-1,svg=document.querySelector('svg'),dica=document.getElementById('dica');
   var SEM=['dom','seg','ter','qua','qui','sex','sáb'],BR=3*36e5;
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  // tenta de novo, com espera, quando a fonte falha por instantes
+  function pega(u,q){return fetch(u).then(function(r){if(!r.ok)throw Error(r.status);return r.json()}).catch(function(e){
+    if(!q)throw e;return new Promise(function(k){setTimeout(k,1500*(4-q))}).then(function(){return pega(u,q-1)})})}
   function dia(ms){return new Date(ms-BR).toISOString().slice(0,10)}
   function n(v){return v>0&&v<1?'<1':String(Math.round(v))}
   // uma cor só, do claro ao escuro: 1, 5, 10, 20 e 40 mm
@@ -67,7 +70,7 @@ th.sel{color:#1d2b23;text-decoration:underline;text-underline-offset:3px}tr.on t
   }
   function carregar(){
     Promise.all(CID.map(function(c){
-      return fetch('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat='+c[2]+'&lon='+c[3]).then(function(r){if(!r.ok)throw 0;return r.json()}).then(somar).catch(function(){return null});
+      return pega('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat='+c[2]+'&lon='+c[3],3).then(somar).catch(function(){return null});
     })).then(function(l){DADOS=l;botoes();tabela();mapa()});
   }
   function rot(d){return SEM[new Date(d+'T12:00Z').getUTCDay()]+' '+d.slice(8)+'/'+d.slice(5,7)}
