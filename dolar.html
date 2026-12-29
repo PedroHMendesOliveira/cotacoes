@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dólar PTAX</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:"Segoe UI",Arial,sans-serif;background:#fff;color:#1d2b23}
+h2{font-size:18px;font-weight:600}
+.sub{font-size:13px;color:#4d5b53;margin:2px 0 6px}
+#g{position:relative;height:210px}
+svg{display:block;width:100%;height:210px}
+text{font-size:12px;fill:#4d5b53;font-family:inherit}
+#dica{position:absolute;top:0;pointer-events:none;background:#0c2a1c;color:#fff;border-radius:4px;padding:5px 9px;font-size:13px;white-space:nowrap;display:none}
+.fonte{font-size:12px;color:#4d5b53;padding-top:4px}
+.fonte a{color:#1e5b3a}
+</style>
+</head>
+<body>
+<h2>Dólar nos últimos seis meses</h2>
+<div class="sub" id="sub">PTAX venda, fechamento de cada dia útil, em R$</div>
+<div id="g"><div id="dica"></div></div>
+<div class="fonte">Fonte: <a href="https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes" target="_blank" rel="noopener">Banco Central</a>. Atualização automática.</div>
+<script>
+(function(){
+  var S='http://www.w3.org/2000/svg',g=document.getElementById('g'),dica=document.getElementById('dica'),D=[];
+  var M=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  function f(v,n){return v.toLocaleString('pt-BR',{minimumFractionDigits:n,maximumFractionDigits:n})}
+  function e(p,t,a,x){var o=document.createElementNS(S,t);for(var k in a)o.setAttribute(k,a[k]);if(x!=null)o.textContent=x;p.appendChild(o);return o}
+  function dt(d){return ('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+'-'+d.getFullYear()}
+  function br(d){return d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4)}
+  function desenhar(){
+    var v=g.querySelector('svg');if(v)v.remove();if(D.length<2)return;
+    var W=g.clientWidth,H=210,E=42,R=62,T=12,B=24,vals=D.map(function(x){return x.v}),mi=Math.min.apply(0,vals),ma=Math.max.apply(0,vals);
+    var passo=[.05,.1,.2,.5,1].filter(function(p){return (ma-mi)/p<=4})[0]||2;
+    mi=Math.floor(mi/passo+1e-9)*passo;ma=Math.ceil(ma/passo-1e-9)*passo;
+    var X=function(i){return E+(W-E-R)*i/(D.length-1)},Y=function(x){return T+(H-T-B)*(ma-x)/(ma-mi)};
+    v=document.createElementNS(S,'svg');v.setAttribute('role','img');v.setAttribute('aria-label',document.getElementById('sub').textContent);g.insertBefore(v,dica);
+    for(var y=mi;y<=ma+1e-9;y+=passo){e(v,'line',{x1:E,x2:W-R,y1:Y(y),y2:Y(y),stroke:'#e4e9e5'});e(v,'text',{x:E-8,y:Y(y)+4,'text-anchor':'end'},f(y,2))}
+    var ux=-99;D.forEach(function(d,i){if(i&&d.d.slice(5,7)!==D[i-1].d.slice(5,7)&&X(i)-ux>36&&X(i)<W-R-14){ux=X(i);e(v,'text',{x:X(i),y:H-6,'text-anchor':'middle'},M[+d.d.slice(5,7)-1])}});
+    e(v,'path',{d:D.map(function(d,i){return (i?'L':'M')+X(i).toFixed(1)+' '+Y(d.v).toFixed(1)}).join(''),fill:'none',stroke:'#1e6b45','stroke-width':2,'stroke-linejoin':'round'});
+    var u=D[D.length-1];e(v,'circle',{cx:X(D.length-1),cy:Y(u.v),r:4,fill:'#1e6b45',stroke:'#fff','stroke-width':2});
+    e(v,'text',{x:X(D.length-1)+9,y:Y(u.v)+5,style:'font-size:15px;font-weight:700;fill:#1d2b23'},f(u.v,4));
+    var l=e(v,'line',{y1:T,y2:H-B,stroke:'#4d5b53',visibility:'hidden'}),c=e(v,'circle',{r:4,fill:'#1e6b45',stroke:'#fff','stroke-width':2,visibility:'hidden'});
+    v.onpointermove=function(ev){
+      var i=Math.max(0,Math.min(D.length-1,Math.round((ev.clientX-g.getBoundingClientRect().left-E)/(W-E-R)*(D.length-1)))),x=X(i);
+      l.setAttribute('x1',x);l.setAttribute('x2',x);c.setAttribute('cx',x);c.setAttribute('cy',Y(D[i].v));
+      l.setAttribute('visibility','visible');c.setAttribute('visibility','visible');
+      dica.textContent=br(D[i].d)+'  R$ '+f(D[i].v,4);dica.style.display='block';
+      dica.style.left=Math.max(0,Math.min(W-dica.offsetWidth,x-dica.offsetWidth/2))+'px';
+    };
+    v.onpointerleave=function(){dica.style.display='none';l.setAttribute('visibility','hidden');c.setAttribute('visibility','hidden')};
+  }
+  function carregar(){
+    var h=new Date(),i=new Date(h.getFullYear(),h.getMonth()-6,h.getDate());
+    fetch("https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo(dataInicial=@i,dataFinalCotacao=@f)?@i='"+dt(i)+"'&@f='"+dt(h)+"'&$format=json&$top=500")
+      .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+        D=j.value.map(function(x){return {d:x.dataHoraCotacao.slice(0,10),v:x.cotacaoVenda}}).sort(function(a,b){return a.d<b.d?-1:1});
+        if(D.length<2)throw 0;
+        var a=D.map(function(x){return x.v});
+        document.getElementById('sub').textContent='PTAX venda em R$, fechamento de cada dia útil. Mínima de '+f(Math.min.apply(0,a),2)+' e máxima de '+f(Math.max.apply(0,a),2)+' no período';
+        desenhar();
+      }).catch(function(){if(!D.length)document.getElementById('sub').textContent='Gráfico indisponível no momento.'});
+  }
+  carregar();setInterval(carregar,36e5);addEventListener('resize',desenhar);
+})();
+</script>
+</body>
+</html>

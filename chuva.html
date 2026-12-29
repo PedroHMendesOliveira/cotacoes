@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Previsão de chuva</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:"Segoe UI",Arial,sans-serif;background:#fff;color:#1d2b23}
+h2{font-size:18px;font-weight:600}
+.sub{font-size:13px;color:#4d5b53;margin:2px 0 10px}
+.rolar{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:2px;font-variant-numeric:tabular-nums}
+th{font-size:12px;font-weight:600;color:#4d5b53;padding:4px 2px;text-align:center;line-height:1.25}
+th.c{text-align:left;font-size:14px;color:#1d2b23;white-space:nowrap;padding-right:10px}
+td{height:42px;text-align:center;font-size:14px;border-radius:4px;min-width:34px}
+td.t{font-weight:700;font-size:15px;white-space:nowrap}
+.fonte{font-size:12px;color:#4d5b53;padding-top:8px}
+.fonte a{color:#1e5b3a}
+@media(max-width:560px){th.c{font-size:12.5px;white-space:normal;padding-right:4px}td{font-size:12.5px;min-width:28px}td.t{font-size:13px}}
+</style>
+</head>
+<body>
+<h2>Previsão de chuva</h2>
+<div class="sub">Milímetros por dia nos próximos sete dias</div>
+<div class="rolar"><table><thead id="cab"></thead><tbody id="corpo"><tr><td>Carregando</td></tr></tbody></table></div>
+<div class="fonte">Tom mais escuro indica mais chuva. Fonte: <a href="https://www.met.no/en" target="_blank" rel="noopener">MET Norway</a>, licença CC BY 4.0. Atualização automática.</div>
+<script>
+(function(){
+  var CID=[['Sorriso, MT',-12.54,-55.72],['Lucas do Rio Verde, MT',-13.06,-55.91],['Rio Verde, GO',-17.79,-50.92],['Goiânia, GO',-16.68,-49.25]];
+  var SEM=['dom','seg','ter','qua','qui','sex','sáb'],BR=3*36e5;
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function dia(ms){return new Date(ms-BR).toISOString().slice(0,10)}
+  function n(v){return v>0&&v<1?'<1':String(Math.round(v))}
+  // uma cor só, do claro ao escuro: 1, 5, 10, 20 e 40 mm
+  function cor(v){return v<1?['#f3f5f3','#4d5b53']:v<5?['#dcebfa','#1d2b23']:v<10?['#b3d3f3','#1d2b23']:v<20?['#7fb2e6','#1d2b23']:v<40?['#2f6fb3','#fff']:['#174a80','#fff']}
+  // amanhã até o sétimo dia: dias inteiros, sem misturar chuva já passada
+  var DIAS=[];for(var i=1;i<=7;i++)DIAS.push(dia(Date.now()+i*864e5));
+  function somar(j){
+    var s={},ate=0,ts=j.properties.timeseries;DIAS.forEach(function(d){s[d]=0});
+    ts.forEach(function(t,i){
+      var ini=Date.parse(t.time);if(ini<ate)return;
+      var prox=ts[i+1]?Date.parse(ts[i+1].time)-ini:216e5,h=t.data.next_1_hours&&prox<=36e5?[1,t.data.next_1_hours]:t.data.next_6_hours?[6,t.data.next_6_hours]:null;
+      if(!h||!h[1].details)return;
+      ate=ini+h[0]*36e5;
+      for(var k=0;k<h[0];k++){var d=dia(ini+k*36e5);if(d in s)s[d]+=h[1].details.precipitation_amount/h[0]}
+    });
+    return {s:s,ate:ate};
+  }
+  function carregar(){
+    Promise.all(CID.map(function(c){
+      return fetch('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat='+c[1]+'&lon='+c[2]).then(function(r){if(!r.ok)throw 0;return r.json()}).then(somar).catch(function(){return null});
+    })).then(function(l){
+      var cab=document.getElementById('cab'),b=document.getElementById('corpo');b.textContent='';cab.textContent='';
+      if(!l.some(Boolean)){b.appendChild(el('tr')).appendChild(el('td','','Previsão indisponível no momento'));return}
+      var h=el('tr');h.appendChild(el('th','c',''));
+      DIAS.forEach(function(d){var t=el('th','',SEM[new Date(d+'T12:00Z').getUTCDay()]);t.appendChild(el('br'));t.appendChild(document.createTextNode(d.slice(8)+'/'+d.slice(5,7)));h.appendChild(t)});
+      h.appendChild(el('th','','Total'));cab.appendChild(h);
+      CID.forEach(function(c,i){
+        var r=el('tr'),o=l[i],tot=0;r.appendChild(el('th','c',c[0]));
+        DIAS.forEach(function(d){var v=o?o.s[d]:null,t=el('td','',v==null?'–':n(v));
+          if(v!=null){tot+=v;var k=cor(v);t.style.background=k[0];t.style.color=k[1];t.title=c[0]+', '+d.slice(8)+'/'+d.slice(5,7)+': '+v.toFixed(1).replace('.',',')+' mm'}r.appendChild(t)});
+        r.appendChild(el('td','t',o?Math.round(tot)+' mm':'–'));b.appendChild(r);
+      });
+    });
+  }
+  carregar();setInterval(carregar,2*36e5);
+})();
+</script>
+</body>
+</html>
