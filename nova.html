@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cotações</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:"Segoe UI",Arial,sans-serif;background:#fff;color:#fff}
+#grade{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.cartao{background:linear-gradient(140deg,#0c2a1c,#2c5a43);border-radius:6px;padding:12px 16px 11px;min-width:0}
+.cartao h2{font-size:16px;font-weight:600;line-height:1.2}
+.det{font-size:12px;color:#d9e4dc;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.linha{border-top:1px solid rgba(240,185,58,.35);margin-top:9px;padding-top:7px}
+.topo{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.prod{font-size:14px}
+.valor{font-size:22px;font-weight:700;color:#f8d880;white-space:nowrap;font-variant-numeric:tabular-nums}
+.valor.sem{font-size:14px;font-weight:400;color:#d9e4dc}
+.base{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#d9e4dc;white-space:nowrap;min-height:16px}
+#fonte{font-size:12px;color:#4d5b53;padding:8px 2px 0;line-height:1.4}
+#fonte a{color:#1e5b3a}
+@media(max-width:899px){
+ #grade{grid-template-columns:repeat(2,1fr);gap:8px}
+ .cartao{padding:9px 11px 8px}
+ .cartao h2{font-size:14.5px}
+ .det{font-size:11.5px}
+ .linha{margin-top:6px;padding-top:5px}
+ .valor{font-size:17px}
+ .prod{font-size:13px}
+ .base{font-size:11.5px}
+}
+</style>
+</head>
+<body>
+<div id="grade"></div>
+<div id="fonte">Soja e milho em R$ por saca de 60 kg. Fontes: <a href="https://www.imea.com.br" target="_blank" rel="noopener">IMEA</a>, <a href="https://www.noticiasagricolas.com.br/cotacoes/" target="_blank" rel="noopener">Notícias Agrícolas</a>, <a href="https://www.cepea.org.br" target="_blank" rel="noopener">CEPEA</a> e <a href="https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes" target="_blank" rel="noopener">Banco Central</a>.</div>
+<script>
+(function(){
+  var NA='https://www.noticiasagricolas.com.br/cotacoes/',IMEA='https://api1.imea.com.br/api/v2/mobile/cadeias/',
+      BCB='https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/';
+  var FAIXA={soja:[50,400],milho:[15,200],dolar:[2,15]};
+  var CARTOES=[
+    ['Mato Grosso','Média do estado, IMEA',[['Soja','mt_soja',2],['Milho','mt_milho',2]]],
+    ['Goiás','Rio Verde, mercado físico',[['Soja','go_soja',2],['Milho','go_milho',2]]],
+    ['Referência nacional','Soja Paranaguá e milho Campinas',[['Soja','geral_soja',2],['Milho','geral_milho',2]]],
+    ['Dólar','PTAX, Banco Central',[['Venda','dolar',4],['Fechamento anterior','anterior',4]]]
+  ];
+  // guarda no navegador o último valor válido, para os dias sem cotação
+  var CH='cotacoes-v2',dados={},carregando=true,erros=[];
+  try{dados=JSON.parse(localStorage.getItem(CH))||{}}catch(e){}
+  // última cotação publicada antes da criação da página (Rio Verde, 17/12/2026)
+  if(!dados.go_milho)dados.go_milho={valor:49,variacao:0,data:'2026-12-17'};
+  // valor com mais de 20 dias deixa de ser exibido
+  function vale(o){return o&&Date.now()-new Date(o.data+'T12:00').getTime()<20*864e5?o:null}
+  function gravar(k,o,f){
+    if(typeof o.valor!=='number'||!isFinite(o.valor)||o.valor<f[0]||o.valor>f[1])throw Error('valor');
+    o.lido=Date.now();dados[k]=o;try{localStorage.setItem(CH,JSON.stringify(dados))}catch(e){}
+  }
+  function num(t){
+    t=String(t==null?'':t).replace(/[%+\s]/g,'');
+    return /^-?[\d.]*\d(,\d+)?$/.test(t)?parseFloat(t.replace(/\./g,'').replace(',','.')):null;
+  }
+  function ler(u){return fetch(u).then(function(r){if(!r.ok)throw Error(r.status);return r.json()})}
+  function tenta(n,f){try{f()}catch(e){erros.push(n)}}
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function fmt(v,n){return v.toLocaleString('pt-BR',{minimumFractionDigits:n,maximumFractionDigits:n})}
+  function variacao(v){return typeof v!=='number'?'':v===0?'Estável':(v>0?'▲ ':'▼ ')+fmt(Math.abs(v),2)+'%'}
+  function mostrar(){
+    var g=document.getElementById('grade');g.textContent='';
+    CARTOES.forEach(function(c){
+      var k=el('section','cartao');k.appendChild(el('h2','',c[0]));k.appendChild(el('div','det',c[1]));
+      c[2].forEach(function(p){
+        var o=vale(dados[p[1]]),l=el('div','linha'),t=el('div','topo'),b=el('div','base');
+        t.appendChild(el('span','prod',p[0]));
+        t.appendChild(o?el('span','valor','R$ '+fmt(o.valor,p[2])):el('span','valor sem',carregando?'Carregando':'Sem cotação'));
+        b.appendChild(el('span','',o?o.data.slice(8,10)+'/'+o.data.slice(5,7)+(o.hora?', '+o.hora:''):''));
+        b.appendChild(el('span','',o?variacao(o.variacao):''));
+        l.appendChild(t);l.appendChild(b);k.appendChild(l);
+      });
+      g.appendChild(k);
+    });
+  }
+  function imea(prod,cadeia,ind){
+    var k='mt_'+prod,o=dados[k];
+    if(o&&Date.now()-o.lido<3*3600*1000)return Promise.resolve();
+    return ler(IMEA+cadeia+'/cotacoes').then(function(l){
+      l=l.filter(function(x){return x.IndicadorFinalId===ind&&x.Localidade==='Mato Grosso'&&x.DataPublicacao})
+         .sort(function(a,b){return a.DataPublicacao<b.DataPublicacao?1:-1})[0];
+      gravar(k,{valor:l.Valor,variacao:l.Variacao,data:l.DataPublicacao.slice(0,10)},FAIXA[prod]);
+    });
+  }
+  function noticias(prod,slugRef){
+    return ler(NA+prod+'.json').then(function(j){
+      function tab(s){return j.tabelas.filter(function(t){return t.slug===s})[0]}
+      function ids(t){return Object.keys(t.colunas).sort(function(a,b){return a-b})}
+      function linhas(t){return Object.keys(t.valores).map(function(k){return t.valores[k]})}
+      tenta('go_'+prod,function(){
+        var t=tab(prod+'/'+prod+'-mercado-fisico-sindicatos-e-cooperativas'),c=ids(t),
+            l=linhas(t).filter(function(x){return x[c[0]].indexOf('Rio Verde/GO')===0})[0];
+        gravar('go_'+prod,{valor:num(l[c[1]]),variacao:num(l[c[2]]),data:t.data.slice(0,10)},FAIXA[prod]);
+      });
+      tenta('geral_'+prod,function(){
+        var t=tab(slugRef),c=ids(t),iv=c.filter(function(i){return /varia/i.test(t.colunas[i])})[0],
+            l=linhas(t).filter(function(x){return /^\d\d\/\d\d\/\d{4}$/.test(x[c[0]].trim())})
+              .map(function(x){return [x[c[0]].trim().split('/').reverse().join('-'),x]})
+              .sort(function(a,b){return a[0]<b[0]?1:-1})[0];
+        gravar('geral_'+prod,{valor:num(l[1][c[1]]),variacao:iv?num(l[1][iv]):null,data:l[0]},FAIXA[prod]);
+      });
+    });
+  }
+  function dolar(){
+    function d(n){var x=new Date(Date.now()-n*864e5);return ('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2)+'-'+x.getFullYear()}
+    return ler(BCB+"CotacaoMoedaPeriodo(moeda=@m,dataInicial=@i,dataFinalCotacao=@f)?@m='USD'&@i='"+d(12)+"'&@f='"+d(0)+"'&$format=json").then(function(j){
+      var l=j.value.sort(function(a,b){return a.dataHoraCotacao<b.dataHoraCotacao?-1:1}),u=l[l.length-1],dia=u.dataHoraCotacao.slice(0,10),
+          a=l.filter(function(x){return x.dataHoraCotacao.slice(0,10)<dia&&/^Fechamento/.test(x.tipoBoletim)}).pop(),h=u.dataHoraCotacao.slice(11,16);
+      gravar('dolar',{valor:u.cotacaoVenda,variacao:a?(u.cotacaoVenda/a.cotacaoVenda-1)*100:null,data:dia,hora:h},FAIXA.dolar);
+      if(a)gravar('anterior',{valor:a.cotacaoVenda,data:a.dataHoraCotacao.slice(0,10)},FAIXA.dolar);
+    });
+  }
+  function carregar(){
+    erros=[];
+    var t=[['dolar',dolar()],['noticias soja',noticias('soja','soja/soja-indicador-cepea-esalq-porto-paranagua')],
+      ['noticias milho',noticias('milho','milho/indicador-cepea-esalq-milho')],
+      ['imea soja',imea('soja','4','708192508838936580')],['imea milho',imea('milho','3','708192508838936581')]];
+    Promise.all(t.map(function(x){return x[1].catch(function(e){erros.push(x[0]+' '+e.message)}).then(mostrar)}))
+      .then(function(){carregando=false;mostrar();if(erros.length)console.warn('Sem leitura agora: '+erros.join('; '))});
+  }
+  // referência nacional também pelo quadro do CEPEA, usado se a outra fonte não responder
+  window.lerCepea=function(){
+    Array.prototype.forEach.call(document.querySelectorAll('#bruto tr'),function(tr){
+      var c=Array.prototype.map.call(tr.cells,function(x){return x.textContent.replace(/\s+/g,' ').trim()}),
+          dt=c.filter(function(t){return /^\d\d\/\d\d\/\d{4}$/.test(t)})[0],
+          v=c.map(function(t){var m=t.match(/\d+,\d{2}/);return m&&num(m[0])}).filter(Boolean)[0],
+          pr=/soja/i.test(tr.textContent)?'soja':/milho/i.test(tr.textContent)?'milho':null;
+      if(!dt||!v||!pr)return;
+      dt=dt.split('/').reverse().join('-');
+      var a=dados['geral_'+pr];
+      if(!a||a.data<dt)tenta('cepea '+pr,function(){gravar('geral_'+pr,{valor:v,data:dt},FAIXA[pr])});
+    });
+    mostrar();
+  };
+  mostrar();carregar();setInterval(carregar,15*60*1000);
+})();
+</script>
+<div id="bruto" hidden>
+<script type="text/javascript" src="https://cepea.org.br/br/widgetproduto.js.php?fonte=arial&amp;tamanho=10&amp;largura=400px&amp;corfundo=dbd6b2&amp;cortexto=333333&amp;corlinha=ede7bf&amp;id_indicador%5B%5D=92&amp;id_indicador%5B%5D=77"></script>
+</div>
+<script>lerCepea()</script>
+</body>
+</html>
