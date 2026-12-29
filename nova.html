@@ -7,43 +7,35 @@
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:"Segoe UI",Arial,sans-serif;background:#fff;color:#fff}
-#grade{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.cartao{background:linear-gradient(140deg,#0c2a1c,#2c5a43);border-radius:6px;padding:12px 16px 11px;min-width:0}
-.cartao h2{font-size:16px;font-weight:600;line-height:1.2}
-.det{font-size:12px;color:#d9e4dc;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.linha{border-top:1px solid rgba(240,185,58,.35);margin-top:9px;padding-top:7px}
-.topo{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.prod{font-size:14px}
-.valor{font-size:22px;font-weight:700;color:#f8d880;white-space:nowrap;font-variant-numeric:tabular-nums}
+#grade{background:linear-gradient(165deg,#0c2a1c,#2c5a43);border-radius:6px;padding:14px 18px 12px}
+.grupo+.grupo{margin-top:12px}
+.grupo h2{font-size:15px;font-weight:600;line-height:1.2;color:#fff;padding-bottom:6px;border-bottom:1px solid rgba(240,185,58,.5)}
+.linha{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0}
+.linha+.linha{border-top:1px solid rgba(255,255,255,.12)}
+.esq{min-width:0}.dir{text-align:right;white-space:nowrap}
+.prod{font-size:14px;line-height:1.25}
+.det{font-size:12px;line-height:1.35;color:#d9e4dc}
+.det a{color:#d9e4dc}
+.valor{font-size:20px;line-height:1.2;font-weight:700;color:#f8d880;font-variant-numeric:tabular-nums}
 .valor.sem{font-size:14px;font-weight:400;color:#d9e4dc}
-.base{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#d9e4dc;white-space:nowrap;min-height:16px}
-#fonte{font-size:12px;color:#4d5b53;padding:8px 2px 0;line-height:1.4}
-#fonte a{color:#1e5b3a}
-@media(max-width:899px){
- #grade{grid-template-columns:repeat(2,1fr);gap:8px}
- .cartao{padding:9px 11px 8px}
- .cartao h2{font-size:14.5px}
- .det{font-size:11.5px}
- .linha{margin-top:6px;padding-top:5px}
- .valor{font-size:17px}
- .prod{font-size:13px}
- .base{font-size:11.5px}
-}
+#fonte{font-size:12px;color:#4d5b53;padding:7px 2px 0}
 </style>
 </head>
 <body>
 <div id="grade"></div>
-<div id="fonte">Soja e milho em R$ por saca de 60 kg. Fontes: <a href="https://www.imea.com.br" target="_blank" rel="noopener">IMEA</a>, <a href="https://www.noticiasagricolas.com.br/cotacoes/" target="_blank" rel="noopener">Notícias Agrícolas</a>, <a href="https://www.cepea.org.br" target="_blank" rel="noopener">CEPEA</a> e <a href="https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes" target="_blank" rel="noopener">Banco Central</a>.</div>
+<div id="fonte">Soja e milho em R$ por saca de 60 kg.</div>
 <script>
 (function(){
   var NA='https://www.noticiasagricolas.com.br/cotacoes/',IMEA='https://api1.imea.com.br/api/v2/mobile/cadeias/',
       BCB='https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/';
   var FAIXA={soja:[50,400],milho:[15,200],dolar:[2,15]};
+  var FI=['IMEA','https://www.imea.com.br'],FN=['Notícias Agrícolas',NA],FC=['CEPEA','https://www.cepea.org.br'],
+      FB=['Banco Central','https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes'];
   var CARTOES=[
-    ['Mato Grosso','Média do estado, IMEA',[['Soja','mt_soja',2],['Milho','mt_milho',2]]],
-    ['Goiás','Rio Verde, mercado físico',[['Soja','go_soja',2],['Milho','go_milho',2]]],
-    ['Referência nacional','Soja Paranaguá e milho Campinas',[['Soja','geral_soja',2],['Milho','geral_milho',2]]],
-    ['Dólar','PTAX, Banco Central',[['Venda','dolar',4],['Fechamento anterior','anterior',4]]]
+    ['Mato Grosso (média do estado)',[['Soja','mt_soja',2,FI],['Milho','mt_milho',2,FI]]],
+    ['Goiás (Rio Verde)',[['Soja','go_soja',2,FN],['Milho','go_milho',2,FN]]],
+    ['Referência nacional',[['Soja, Paranaguá','geral_soja',2,FC],['Milho, Campinas','geral_milho',2,FC]]],
+    ['Dólar PTAX',[['Venda','dolar',4,FB],['Fechamento anterior','anterior',4,FB]]]
   ];
   // guarda no navegador o último valor válido, para os dias sem cotação
   var CH='cotacoes-v2',dados={},carregando=true,erros=[];
@@ -68,14 +60,16 @@ body{font-family:"Segoe UI",Arial,sans-serif;background:#fff;color:#fff}
   function mostrar(){
     var g=document.getElementById('grade');g.textContent='';
     CARTOES.forEach(function(c){
-      var k=el('section','cartao');k.appendChild(el('h2','',c[0]));k.appendChild(el('div','det',c[1]));
-      c[2].forEach(function(p){
-        var o=vale(dados[p[1]]),l=el('div','linha'),t=el('div','topo'),b=el('div','base');
-        t.appendChild(el('span','prod',p[0]));
-        t.appendChild(o?el('span','valor','R$ '+fmt(o.valor,p[2])):el('span','valor sem',carregando?'Carregando':'Sem cotação'));
-        b.appendChild(el('span','',o?o.data.slice(8,10)+'/'+o.data.slice(5,7)+(o.hora?', '+o.hora:''):''));
-        b.appendChild(el('span','',o?variacao(o.variacao):''));
-        l.appendChild(t);l.appendChild(b);k.appendChild(l);
+      var k=el('section','grupo');k.appendChild(el('h2','',c[0]));
+      c[1].forEach(function(p){
+        var o=vale(dados[p[1]]),l=el('div','linha'),e=el('div','esq'),d=el('div','dir'),f=el('div','det'),a=el('a','',p[3][0]);
+        a.href=p[3][1];a.target='_blank';a.rel='noopener';
+        e.appendChild(el('div','prod',p[0]));f.appendChild(a);
+        if(o)f.appendChild(document.createTextNode(' · '+o.data.slice(8,10)+'/'+o.data.slice(5,7)+(o.hora?', '+o.hora:'')));
+        e.appendChild(f);
+        d.appendChild(o?el('div','valor','R$ '+fmt(o.valor,p[2])):el('div','valor sem',carregando?'Carregando':'Sem cotação'));
+        if(o&&variacao(o.variacao))d.appendChild(el('div','det',variacao(o.variacao)));
+        l.appendChild(e);l.appendChild(d);k.appendChild(l);
       });
       g.appendChild(k);
     });
