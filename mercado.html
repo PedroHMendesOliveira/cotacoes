@@ -78,7 +78,8 @@ body{font-family:"Segoe UI",Arial,sans-serif;background:#fff;color:#fff}
         if(o)f.appendChild(document.createTextNode(' · '+o.data.slice(8,10)+'/'+o.data.slice(5,7)+(o.hora?', '+o.hora:'')));
         e.appendChild(f);
         d.appendChild(o?el('div','valor','R$ '+fmt(o.valor,p[2])):el('div','valor sem',carregando?'Carregando':'Sem cotação'));
-        if(o&&variacao(o.variacao))d.appendChild(el('div','det',variacao(o.variacao)));
+        var velha=o&&Date.now()-new Date(o.data+'T12:00').getTime()>7*864e5,v=o&&(velha?'Última disponível':variacao(o.variacao));
+        if(v)d.appendChild(el('div','det',v));
         l.appendChild(e);l.appendChild(d);k.appendChild(l);
       });
       g.appendChild(k);
